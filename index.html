@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>AAC 句子組成挑戰 - 教室篇</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f4f7f9; text-align: center; margin: 0; padding: 20px; touch-action: none; }
+        .header { background: #34495e; color: white; padding: 20px; border-radius: 10px; }
+        #quiz-display { margin: 20px; font-size: 28px; color: #2980b9; font-weight: bold; height: 40px; }
+
+        /* 插槽區 */
+        #sentence-area { display: flex; justify-content: center; gap: 20px; margin: 30px 0; }
+        .slot {
+            width: 160px; height: 160px; border: 3px dashed #bdc3c7; border-radius: 15px;
+            background: #fff; display: flex; align-items: center; justify-content: center;
+            position: relative; transition: 0.3s;
+        }
+        /* 拖曳經過時的視覺提示 */
+        .slot.drag-over { background: #ebf5fb; border-color: #3498db; border-style: solid; }
+        .slot-label { position: absolute; bottom: -35px; font-weight: bold; color: #7f8c8d; }
+
+        /* 卡片銀行 */
+        #card-bank {
+            display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;
+            padding: 20px; background: white; border-radius: 15px; min-height: 150px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .card {
+            width: 130px; height: 130px; background: white; border: 2px solid #ddd;
+            border-radius: 10px; cursor: move; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; touch-action: none;
+        }
+        .card img { width: 90px; height: 90px; pointer-events: none; }
+        .card-text { font-weight: bold; margin-top: 5px; font-size: 18px; pointer-events: none; }
+
+        .btn-group { margin-top: 50px; display: flex; justify-content: center; gap: 20px; }
+        button { padding: 15px 50px; font-size: 24px; font-weight: bold; border: none; border-radius: 50px; cursor: pointer; color: white; }
+        #setup-btn { background-color: #e67e22; }
+        #confirm-btn { background-color: #3498db; }
+        
+        #feedback { font-size: 100px; position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%); z-index: 1000; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🗣️ AAC 句子組成挑戰</h1>
+</div>
+
+<div id="quiz-display">請點擊「老師出題」</div>
+
+<div id="sentence-area">
+    <div class="slot" id="slot-who" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"><span class="slot-label">誰？</span></div>
+    <div class="slot" id="slot-do" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"><span class="slot-label">做什麼？</span></div>
+    <div class="slot" id="slot-where" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"><span class="slot-label">地點？</span></div>
+</div>
+
+<div id="feedback"></div>
+
+<div id="card-bank" ondrop="drop(event)" ondragover="allowDrop(event)">
+    <div class="card" draggable="true" ondragstart="drag(event)" id="card-me">
+        <img src="me.png"><div class="card-text">我</div>
+    </div>
+    <div class="card" draggable="true" ondragstart="drag(event)" id="card-go">
+        <img src="go.png"><div class="card-text">去</div>
+    </div>
+    <div class="card" draggable="true" ondragstart="drag(event)" id="card-classroom">
+        <img src="classroom.png"><div class="card-text">教室</div>
+    </div>
+    <div class="card" draggable="true" ondragstart="drag(event)" id="card-restaurant">
+        <img src="restaurant.png"><div class="card-text">餐廳</div>
+    </div>
+</div>
+
+<div class="btn-group">
+    <button id="setup-btn" onclick="setQuiz()">老師出題</button>
+    <button id="confirm-btn" onclick="validate()">完成確認</button>
+</div>
+
+<script>
+    // 已更新為教室 ThingLink 連結
+    const thingLinkHome = "https://www.thinglink.com/scene/2089638886723551718";
+    let isQuizReady = false;
+
+    function setQuiz() {
+        resetToBank();
+        document.getElementById('quiz-display').innerText = "題目：我去「教室」";
+        isQuizReady = true;
+    }
+
+    function allowDrop(ev) {
+        ev.preventDefault();
+        if (ev.target.classList.contains('slot')) {
+            ev.target.classList.add('drag-over');
+        }
+    }
+
+    function dragLeave(ev) {
+        ev.target.classList.remove('drag-over');
+    }
+
+    function drag(ev) {
+        ev.dataTransfer.setData("textID", ev.target.id);
+        document.getElementById('feedback').innerText = "";
+    }
+
+    function drop(ev) {
+        ev.preventDefault();
+        ev.target.classList.remove('drag-over');
+        
+        let data = ev.dataTransfer.getData("textID");
+        let draggedElement = document.getElementById(data);
+        let dropTarget = ev.target;
+
+        if (dropTarget.classList.contains('card') || dropTarget.tagName === 'IMG') {
+            dropTarget = dropTarget.closest('.slot') || document.getElementById('card-bank');
+        }
+
+        if (dropTarget) {
+            dropTarget.appendChild(draggedElement);
+        }
+    }
+
+    function validate() {
+        if (!isQuizReady) {
+            alert("請先點擊老師出題！");
+            return;
+        }
+
+        const who = getCardText('slot-who');
+        const doAction = getCardText('slot-do');
+        const where = getCardText('slot-where');
+        const fb = document.getElementById('feedback');
+
+        if (who === "我" && doAction === "去" && where === "教室") {
+            fb.innerText = "✅";
+            fb.style.color = "#2ecc71";
+            setTimeout(() => {
+                window.location.href = thingLinkHome;
+            }, 1500);
+        } else {
+            fb.innerText = "❌";
+            fb.style.color = "#e74c3c";
+            setTimeout(() => {
+                fb.innerText = "";
+                resetToBank();
+            }, 1200);
+        }
+    }
+
+    function getCardText(slotId) {
+        const slot = document.getElementById(id = slotId);
+        const card = slot.querySelector('.card');
+        return card ? card.querySelector('.card-text').innerText : null;
+    }
+
+    function resetToBank() {
+        const bank = document.getElementById('card-bank');
+        document.querySelectorAll('.card').forEach(c => bank.appendChild(c));
+    }
+</script>
+</body>
+</html>
